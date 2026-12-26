@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "id": "https-gateway",
+  "name": "HTTPS 证书网关",
+  "version": "1.0.0",
+  "revision": 1,
+  "description": "为 ZTEPlus 面板开启 HTTPS：Let's Encrypt 自动证书（DNS-01，支持 Cloudflare / 阿里云 / 腾讯云 DNSPod）、手动证书导入、自动续期与反向代理。",
+  "author": "Community",
+  "arch": "arm64",
+  "kind": "service",
+  "entry": "bin/run.sh",
+  "restart": "on_failure",
+  "memory_mb": 32,
+  "cpu_affinity": "auto",
+  "host_api": [
+    "notify",
+    "summary:write"
+  ],
+  "web_ui": {
+    "port": 9113,
+    "path": "/",
+    "mount": "menu",
+    "title": "HTTPS 证书"
+  },
+  "healthcheck": {
+    "http_path": "/api/status",
+    "interval_s": 30,
+    "timeout_s": 3,
+    "retries": 3
+  },
+  "actions": [
+    {
+      "id": "renew",
+      "label": "立即申请/续期证书",
+      "command": "scripts/renew.sh",
+      "timeout_s": 15
+    }
+  ],
+  "mcp": {
+    "expose_status": true
+  }
+}

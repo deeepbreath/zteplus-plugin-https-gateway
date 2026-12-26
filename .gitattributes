@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.rpkg binary
+*.xz binary
+*.png binary

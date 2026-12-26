@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HTTPS 证书网关</title>
+  <link rel="stylesheet" href="/api/v1/rpkg-sdk/theme.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="/api/v1/rpkg-sdk/bridge.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<main class="stack hg-root">
+  <!-- 概览 -->
+  <section class="card">
+    <div class="card-head hg-head">
+      <div>
+        <h1>HTTPS 证书网关 <span id="hg-version" class="badge muted">v1.0.0</span></h1>
+        <p class="muted">为 ZTEPlus 面板开启 HTTPS：Let's Encrypt 自动证书（DNS-01 验证）、手动证书导入、自动续期与反向代理。</p>
+      </div>
+      <div class="row wrap">
+        <button id="btn-issue-top" class="btn primary" type="button">立即申请 / 续期证书</button>
+        <button id="btn-refresh" class="btn" type="button">刷新状态</button>
+      </div>
+    </div>
+
+    <div id="banner-area" class="stack hg-banners"></div>
+
+    <div class="metrics hg-metrics">
+      <div class="metric">
+        <small>证书状态</small>
+        <strong id="m-cert-state">-</strong>
+      </div>
+      <div class="metric">
+        <small>剩余天数</small>
+        <strong id="m-days">-</strong>
+      </div>
+      <div class="metric">
+        <small>HTTPS 服务</small>
+        <strong id="m-listen">-</strong>
+      </div>
+      <div class="metric">
+        <small>证书覆盖域名</small>
+        <strong id="m-domains">-</strong>
+      </div>
+      <div class="metric">
+        <small>自动续期</small>
+        <strong id="m-renew">-</strong>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs hg-tabs" id="tabs" role="tablist">
+    <button type="button" data-tab="cert" aria-pressed="true">证书</button>
+    <button type="button" data-tab="acme" aria-pressed="false">申请与续期</button>
+    <button type="button" data-tab="access" aria-pressed="false">HTTPS 访问</button>
+    <button type="button" data-tab="logs" aria-pressed="false">运行日志</button>
+  </nav>
+
+  <!-- 证书 -->
+  <section class="tab-panel stack" data-panel="cert">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>当前证书</h2>
+          <p class="muted">当前用于 HTTPS 反向代理的证书信息。</p>
+        </div>
+      </div>
+      <div id="cert-empty" class="empty">尚未配置证书。请在「申请与续期」中完成 ACME 配置并申请，或在下方导入手动证书。</div>
+      <div id="cert-detail" hidden>
+        <div id="cert-missing" class="hint amber hg-gap" hidden></div>
+        <div id="cert-staging" class="hint amber hg-gap" hidden></div>
+        <table class="table hg-kv">
+          <tbody>
+            <tr><th>状态</th><td><span id="c-state" class="badge muted">-</span></td></tr>
+            <tr><th>来源</th><td id="c-source">-</td></tr>
+            <tr><th>颁发者</th><td id="c-issuer">-</td></tr>
+            <tr><th>主体</th><td id="c-subject" class="mono">-</td></tr>
+            <tr><th>覆盖域名（SAN）</th><td id="c-sans" class="mono">-</td></tr>
+            <tr><th>生效时间</th><td id="c-notbefore">-</td></tr>
+            <tr><th>到期时间</th><td id="c-notafter">-</td></tr>
+            <tr><th>剩余天数</th><td id="c-days">-</td></tr>
+            <tr><th>密钥类型</th><td id="c-keytype">-</td></tr>
+            <tr><th>序列号</th><td id="c-serial" class="mono hg-break">-</td></tr>
+            <tr><th>更新时间</th><td id="c-updated">-</td></tr>
+            <tr id="row-directory" hidden><th>签发目录</th><td id="c-directory" class="mono hg-break">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>手动导入证书</h2>
+          <p class="muted">适用于已有商业证书或自签证书。导入成功后，证书来源会自动切换为「手动证书」，不再自动续期。</p>
+        </div>
+      </div>
+      <div class="stack">
+        <label>证书（PEM，含中间证书的完整链）
+          <textarea id="in-cert-pem" rows="5" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"></textarea>
+        </label>
+        <label>私钥（PEM，RSA ≥ 2048 位或 ECDSA ≥ 256 位）
+          <textarea id="in-key-pem" rows="5" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
+        </label>
+        <div class="row wrap">
+          <button id="btn-import" class="btn primary" type="button">导入并启用</button>
+          <span id="import-msg" class="muted"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>清除证书</h2>
+          <p class="muted">清除后 HTTPS 反向代理会立即停止，并同时关闭「自动续期」，避免被自动重新签发；浏览器将无法再通过 HTTPS 域名访问面板（仍可通过局域网 IP:9099 访问面板）。</p>
+        </div>
+      </div>
+      <div class="row wrap">
+        <button id="btn-clear-cert" class="btn danger" type="button">清除当前证书</button>
+        <span id="clear-msg" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 申请与续期 -->
+  <section class="tab-panel stack" data-panel="acme" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>证书来源与域名</h2>
+          <p class="muted">ACME 自动申请通过 DNS-01 验证域名归属，无需对外开放 80 / 443 端口。</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="row wrap hg-mode-row">
+          <label class="row hg-radio"><input type="radio" name="cert-mode" value="acme"> ACME 自动申请（Let's Encrypt）</label>
+          <label class="row hg-radio"><input type="radio" name="cert-mode" value="manual"> 手动证书（自行导入）</label>
+        </div>
+        <label>域名列表（每行一个，第一个作为主域名；支持泛域名，如 *.example.com）
+          <textarea id="in-domains" rows="3" spellcheck="false" placeholder="router.example.com"></textarea>
+        </label>
+        <p class="hint">所填域名需已通过 DDNS 解析到本路由器，且 DNS 服务商凭据可以管理这些域名所在的根域（如 example.com）。泛域名 *.example.com 只能通过 DNS-01 验证签发。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>ACME 与自动续期</h2>
+          <p class="muted">Let's Encrypt 证书有效期 90 天，剩余天数不大于续期阈值时自动续期。</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="grid">
+          <label>ACME 环境
+            <select id="in-acme-env">
+              <option value="production">Let's Encrypt 生产环境（正式证书）</option>
+              <option value="staging">Let's Encrypt 测试环境（不受信任，用于调试）</option>
+              <option value="custom">自定义 ACME 目录（ZeroSSL / 自建服务等）</option>
+            </select>
+          </label>
+          <label id="row-acme-dir" hidden>自定义 ACME 目录地址
+            <input id="in-acme-dir" type="text" spellcheck="false" placeholder="https://acme.example.com/directory" autocomplete="off">
+          </label>
+          <label>联系邮箱（可选，用于证书到期提醒）
+            <input id="in-acme-email" type="email" spellcheck="false" placeholder="you@example.com" autocomplete="off">
+          </label>
+          <label>提前续期天数（7–60）
+            <input id="in-renew-days" type="number" min="7" max="60" step="1" value="30">
+          </label>
+        </div>
+        <div class="row between wrap hg-toggle-row">
+          <div>
+            <strong>自动续期</strong>
+            <p class="muted">开启后：保存配置时若尚无证书会自动申请；证书到期前达到续期天数会自动续期，无需人工干预。</p>
+          </div>
+          <input id="in-auto-renew" class="toggle" type="checkbox" aria-label="自动续期">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>DNS 服务商（DNS-01 验证）</h2>
+          <p class="muted">申请时会在 <span class="mono">_acme-challenge</span> 子域创建临时 TXT 记录，验证完成后自动清理。</p>
+        </div>
+      </div>
+      <div class="stack">
+        <label>服务商
+          <select id="in-dns-provider">
+            <option value="cloudflare">Cloudflare</option>
+            <option value="alidns">阿里云 DNS</option>
+            <option value="dnspod">腾讯云 DNSPod</option>
+          </select>
+        </label>
+
+        <!-- Cloudflare -->
+        <div class="stack hg-provider" data-provider="cloudflare">
+          <div class="grid">
+            <label>API Token
+              <input id="in-cf-token" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 Cloudflare API Token">
+              <span class="muted" id="hint-cloudflare_token">尚未设置</span>
+              <button class="btn ghost hg-mini" type="button" data-clear="cloudflare_token" hidden>清除已保存的密钥</button>
+            </label>
+            <label>根域名（可选，留空自动识别）
+              <input id="in-cf-zone" type="text" spellcheck="false" placeholder="example.com" autocomplete="off">
+            </label>
+            <label>Zone ID（可选）
+              <input id="in-cf-zoneid" type="text" spellcheck="false" placeholder="留空自动查询" autocomplete="off">
+            </label>
+          </div>
+          <p class="muted">API Token 需要目标域名的 <span class="mono">Zone · DNS · Edit</span> 权限，可在 Cloudflare 控制台「我的个人资料 → API 令牌」中创建。</p>
+        </div>
+
+        <!-- 阿里云 -->
+        <div class="stack hg-provider" data-provider="alidns" hidden>
+          <div class="grid">
+            <label>AccessKey ID
+              <input id="in-ali-ak" type="text" spellcheck="false" autocomplete="off" placeholder="LTAI...">
+            </label>
+            <label>AccessKey Secret
+              <input id="in-ali-secret" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 AccessKey Secret">
+              <span class="muted" id="hint-ali_access_secret">尚未设置</span>
+              <button class="btn ghost hg-mini" type="button" data-clear="ali_access_secret" hidden>清除已保存的密钥</button>
+            </label>
+            <label>根域名（可选，留空自动识别）
+              <input id="in-ali-zone" type="text" spellcheck="false" placeholder="example.com" autocomplete="off">
+            </label>
+          </div>
+          <p class="muted">建议使用仅授予 DNS 管理权限（如 <span class="mono">AliyunDNSFullAccess</span>）的 RAM 子账号 AccessKey，避免使用主账号密钥。</p>
+        </div>
+
+        <!-- DNSPod -->
+        <div class="stack hg-provider" data-provider="dnspod" hidden>
+          <div class="grid">
+            <label>SecretId
+              <input id="in-dnspod-sid" type="text" spellcheck="false" autocomplete="off" placeholder="AKID...">
+            </label>
+            <label>SecretKey
+              <input id="in-dnspod-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 SecretKey">
+              <span class="muted" id="hint-dnspod_secret_key">尚未设置</span>
+              <button class="btn ghost hg-mini" type="button" data-clear="dnspod_secret_key" hidden>清除已保存的密钥</button>
+            </label>
+            <label>根域名（可选，留空自动识别）
+              <input id="in-dnspod-zone" type="text" spellcheck="false" placeholder="example.com" autocomplete="off">
+            </label>
+          </div>
+          <p class="muted">使用腾讯云访问管理 CAM 的 SecretId / SecretKey，需具备 DNSPod 记录管理权限（如 <span class="mono">QcloudDNSPodFullAccess</span>）。</p>
+        </div>
+
+        <div class="row wrap">
+          <button id="btn-test-dns" class="btn" type="button">保存并测试 DNS 凭据</button>
+          <span id="dns-test-msg" class="muted"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="acme-issues" class="hint amber" hidden></div>
+
+    <div class="row wrap hg-save-row">
+      <button id="btn-save-acme" class="btn primary" type="button">保存申请配置</button>
+      <button id="btn-issue" class="btn" type="button">立即申请 / 续期证书</button>
+      <span id="acme-save-msg" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- HTTPS 访问 -->
+  <section class="tab-panel stack" data-panel="access" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>监听端口与上游</h2>
+          <p class="muted">插件监听 HTTPS 端口并把请求反向代理到 ZTEPlus 面板。</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="grid">
+          <label>HTTPS 端口（默认 443）
+            <input id="in-https-port" type="number" min="1" max="65535" step="1" value="443">
+          </label>
+          <label>HTTP 自动跳转端口（0 表示关闭，常用 80）
+            <input id="in-http-port" type="number" min="0" max="65535" step="1" value="0">
+          </label>
+          <label>反向代理目标（ZTEPlus 面板地址）
+            <input id="in-upstream" type="text" spellcheck="false" placeholder="http://127.0.0.1:9099" autocomplete="off">
+          </label>
+        </div>
+        <p class="hint">保存后端口立即生效。若 443 已被路由器原厂管理页面占用，可改用 8443 等高位端口，再在路由器上把外网 443 端口映射到该端口；也可仅通过 DDNS 域名在局域网内以 HTTPS 访问面板。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>安全选项</h2>
+          <p class="muted">保护通过 HTTPS 访问面板时的连接与凭据。</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="row between wrap hg-toggle-row">
+          <div>
+            <strong>HSTS</strong>
+            <p class="muted">响应头加入 Strict-Transport-Security，让浏览器强制使用 HTTPS 访问。</p>
+          </div>
+          <input id="in-hsts" class="toggle" type="checkbox" aria-label="HSTS">
+        </div>
+        <div class="row between wrap hg-toggle-row">
+          <div>
+            <strong>Cookie Secure 标记</strong>
+            <p class="muted">为面板下发的会话 Cookie 自动追加 Secure 属性，避免凭据经明文连接泄漏。</p>
+          </div>
+          <input id="in-secure-cookie" class="toggle" type="checkbox" aria-label="Cookie Secure">
+        </div>
+        <label>允许访问的网段（每行一个 IP 或 CIDR，留空表示不限制）
+          <textarea id="in-allowed-cidrs" rows="3" spellcheck="false" placeholder="192.168.1.0/24&#10;10.0.0.0/8"></textarea>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>额外访问认证（Basic Auth，可选）</h2>
+          <p class="muted">在面板登录之外再加一层浏览器弹窗认证，适合把面板暴露到公网时使用。</p>
+        </div>
+      </div>
+      <div class="grid">
+        <label>用户名（留空表示关闭）
+          <input id="in-basic-user" type="text" spellcheck="false" autocomplete="off" placeholder="例如 admin">
+        </label>
+        <label>密码（至少 8 位）
+          <input id="in-basic-pass" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空表示保持不变">
+          <span class="muted" id="hint-basic_auth_pass">尚未设置</span>
+          <button class="btn ghost hg-mini" type="button" data-clear="basic_auth_pass" hidden>清除已保存的密码</button>
+        </label>
+      </div>
+    </div>
+
+    <div class="row wrap hg-save-row">
+      <button id="btn-save-access" class="btn primary" type="button">保存访问配置</button>
+      <span id="access-save-msg" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- 日志 -->
+  <section class="tab-panel stack" data-panel="logs" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>运行日志</h2>
+          <p class="muted">最近 80 条插件日志，最新的在最上面。</p>
+        </div>
+        <button id="btn-logs-refresh" class="btn ghost" type="button">刷新</button>
+      </div>
+      <div id="log-list" class="hg-logs">
+        <div class="empty">暂无日志</div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

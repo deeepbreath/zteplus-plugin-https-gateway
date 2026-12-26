@@ -1,0 +1,79 @@
+/* HTTPS 证书网关 —— 仅补充宿主主题（rpkg-theme.css）未覆盖的布局细节。 */
+
+.hg-root { gap: 14px; }
+
+/* 作者样式中的 display 会覆盖浏览器默认的 [hidden]，这里强制生效。 */
+[hidden] { display: none !important; }
+
+.hg-head { align-items: flex-start; }
+.hg-head h1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hg-head p { margin-top: 4px; }
+
+.hg-banners { gap: 8px; }
+.hg-banners:empty { display: none; }
+
+.hg-metrics { margin-top: 14px; }
+.hg-gap { margin-bottom: 10px; }
+
+.hg-tabs { align-self: flex-start; }
+.tab-panel[hidden] { display: none; }
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+}
+.hg-break { word-break: break-all; }
+
+.hg-kv th { width: 150px; vertical-align: top; color: var(--muted); font-weight: 550; }
+.hg-kv td { color: var(--soft); }
+.hg-kv td:first-child { color: var(--text); }
+
+.hg-mode-row { gap: 18px; }
+.hg-radio { gap: 6px; cursor: pointer; color: var(--text); font-size: 13.5px; }
+.hg-radio input { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; }
+
+.hg-toggle-row { gap: 16px; align-items: center; }
+.hg-toggle-row > div { flex: 1 1 260px; min-width: 0; }
+.hg-toggle-row strong { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.hg-toggle-row p { margin-top: 2px; }
+.hg-toggle-row .toggle { flex: 0 0 auto; }
+
+.hg-provider { gap: 10px; }
+.hg-provider[hidden] { display: none; }
+.hg-provider p { line-height: 1.5; }
+
+.hg-mini {
+  align-self: flex-start;
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+  min-height: 0;
+}
+
+.hg-save-row { padding: 2px 0 8px; }
+
+.hg-msg-ok { color: var(--green); }
+.hg-msg-err { color: var(--red); }
+.hg-msg-info { color: var(--muted); }
+
+.hg-logs { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow: auto; }
+.hg-log-row {
+  display: grid;
+  grid-template-columns: 74px 56px 1fr;
+  gap: 8px;
+  align-items: start;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.hg-log-time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hg-log-msg { color: var(--soft); word-break: break-word; white-space: pre-wrap; }
+
+.btn.hg-armed { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+
+@media (max-width: 720px) {
+  .hg-kv th { width: auto; white-space: normal; }
+  .hg-log-row { grid-template-columns: 62px 50px 1fr; }
+}
