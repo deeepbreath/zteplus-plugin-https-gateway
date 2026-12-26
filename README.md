@@ -2,7 +2,7 @@
 
 为 ZTEPlus 面板开启 HTTPS 访问：自动向 Let's Encrypt 申请证书（DNS-01 验证，支持 Cloudflare / 阿里云 DNS / 腾讯云 DNSPod）、支持手动导入证书、到期自动续期，并在本地提供 HTTPS 反向代理与 HTTP→HTTPS 跳转。
 
-> **下载**：在 ZTEPlus 面板「插件 → 探索市场」搜索「HTTPS 证书网关」即可一键安装；也可从 [Releases](https://github.com/deeepbreath/zteplus-plugin-https-gateway/releases/latest) 下载已签名的 `https-gateway-arm64.rpkg`，或直接使用仓库中的 [`dist/https-gateway-1.0.0-arm64.rpkg`](dist/https-gateway-1.0.0-arm64.rpkg)。
+> **下载**：在 ZTEPlus 面板「插件 → 探索市场」搜索「HTTPS 证书网关」即可一键安装；也可从 [Releases](https://github.com/deeepbreath/zteplus-plugin-https-gateway/releases/latest) 下载已签名的 `https-gateway-arm64.rpkg`（仓库不存放构建产物，安装包统一由 Release 分发）。
 
 - 插件 ID：`https-gateway`
 - 管理界面端口：`127.0.0.1:9113`（仅回环监听，通过面板「插件」菜单内嵌访问）
@@ -54,7 +54,7 @@
 
 ### 方式二：手动安装 rpkg
 
-将 `dist/https-gateway-1.0.0-arm64.rpkg`（或 Release 中下载的 `https-gateway-arm64.rpkg`）上传到 ZTEPlus 面板的插件管理页面安装并启用即可。
+将 Release 中下载的 `https-gateway-arm64.rpkg`（或本地构建的 `dist/https-gateway-<version>-arm64.rpkg`）上传到 ZTEPlus 面板的插件管理页面安装并启用即可。
 
 启用后在面板左侧「插件」菜单中出现「HTTPS 证书」入口。
 
