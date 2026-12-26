@@ -2,6 +2,8 @@
 
 为 ZTEPlus 面板开启 HTTPS 访问：自动向 Let's Encrypt 申请证书（DNS-01 验证，支持 Cloudflare / 阿里云 DNS / 腾讯云 DNSPod）、支持手动导入证书、到期自动续期，并在本地提供 HTTPS 反向代理与 HTTP→HTTPS 跳转。
 
+> **下载**：[Releases](https://github.com/deeepbreath/zteplus-plugin-https-gateway/releases/latest) 页面提供最新构建好的 `https-gateway-<version>-arm64.rpkg`；也可以直接使用仓库中的 [`dist/https-gateway-1.0.0-arm64.rpkg`](dist/https-gateway-1.0.0-arm64.rpkg)。
+
 - 插件 ID：`https-gateway`
 - 管理界面端口：`127.0.0.1:9113`（仅回环监听，通过面板「插件」菜单内嵌访问）
 - 适用架构：`arm64`（ZTE 路由器）
