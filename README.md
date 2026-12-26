@@ -2,12 +2,13 @@
 
 为 ZTEPlus 面板开启 HTTPS 访问：自动向 Let's Encrypt 申请证书（DNS-01 验证，支持 Cloudflare / 阿里云 DNS / 腾讯云 DNSPod）、支持手动导入证书、到期自动续期，并在本地提供 HTTPS 反向代理与 HTTP→HTTPS 跳转。
 
-> **下载**：[Releases](https://github.com/deeepbreath/zteplus-plugin-https-gateway/releases/latest) 页面提供最新构建好的 `https-gateway-<version>-arm64.rpkg`；也可以直接使用仓库中的 [`dist/https-gateway-1.0.0-arm64.rpkg`](dist/https-gateway-1.0.0-arm64.rpkg)。
+> **下载**：在 ZTEPlus 面板「插件 → 探索市场」搜索「HTTPS 证书网关」即可一键安装；也可从 [Releases](https://github.com/deeepbreath/zteplus-plugin-https-gateway/releases/latest) 下载已签名的 `https-gateway-arm64.rpkg`，或直接使用仓库中的 [`dist/https-gateway-1.0.0-arm64.rpkg`](dist/https-gateway-1.0.0-arm64.rpkg)。
 
 - 插件 ID：`https-gateway`
 - 管理界面端口：`127.0.0.1:9113`（仅回环监听，通过面板「插件」菜单内嵌访问）
 - 适用架构：`arm64`（ZTE 路由器）
 - 运行时依赖：无（纯 Go 标准库，单个静态二进制，xz 压缩后内嵌在 rpkg 中）
+- 发布签名：`rpkg-v1-public 3b9e3db7693c3e22d31ff413feeef96bcf383a17ed61b28ebbe30191f66b78cd`（发布者 `f04aea9a44e90f30ab1f2a1073a7cf95ea3534582d70e81ed6b804baf804f03a`，公钥文件 `https-gateway.pub`）
 
 ---
 
@@ -45,13 +46,19 @@
 
 ## 安装
 
-### 方式一：直接安装构建好的 rpkg
+### 方式一：社区插件市场一键安装（推荐）
 
-将 `dist/https-gateway-1.0.0-arm64.rpkg` 上传到 ZTEPlus 面板的插件管理页面安装并启用即可。
+本仓库已按 ZTEPlus 社区市场规范发布（Topics：`zteplus-plugin`、`zteplus-cat-security`；正式 Release 附带签名包、公钥 `https-gateway.pub` 与 `SHA256SUMS.txt`）。
+
+在 ZTEPlus 面板进入「插件 → 探索市场」，搜索「HTTPS 证书网关」或 `https-gateway`，点击安装并启用即可；已签名包支持市场内自动更新。
+
+### 方式二：手动安装 rpkg
+
+将 `dist/https-gateway-1.0.0-arm64.rpkg`（或 Release 中下载的 `https-gateway-arm64.rpkg`）上传到 ZTEPlus 面板的插件管理页面安装并启用即可。
 
 启用后在面板左侧「插件」菜单中出现「HTTPS 证书」入口。
 
-### 方式二：自行构建
+### 方式三：自行构建
 
 需要 Go 1.23+、Python 3（用于 xz 压缩）以及 `rpkg` 打包工具（来自 zteplus 仓库 `src/zteplus/cmd/rpkg`）：
 
@@ -59,6 +66,9 @@
 # 在插件源码目录执行
 ZTEPLUS_ROOT=/path/to/zteplus ./pack.sh
 # 产物：dist/https-gateway-<version>-arm64.rpkg
+
+# 签名发布（可选）：私钥不要提交到仓库
+RPKG_KEY=/path/to/https-gateway.key RPKG_PUB=/path/to/https-gateway.pub ./pack.sh
 ```
 
 `pack.sh` 会交叉编译 `linux/arm64` 静态二进制、xz 压缩、调用 `rpkg pack` 生成 rpkg，并用 `rpkg verify` 校验归档完整性。
